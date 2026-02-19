@@ -1,10 +1,10 @@
 package main
 
 import b "base"
+import fmt "core:fmt"
 import la "core:math/linalg"
 import clay "lib/clay-odin"
 import rl "vendor:raylib"
-import fmt "core:fmt"
 
 CONFIG_PATH :: "config.json"
 
@@ -38,9 +38,9 @@ main :: proc() {
 	b.init_clay(rl.LoadFont("assets/arial.ttf"), error_handler)
 
 	player: Entity = {
-		id     = "player",
-		kind   = EntityKind.player,
-		sprite = rl.LoadTexture("assets/player.png"),
+		id         = "player",
+		kind       = EntityKind.player,
+		sprite     = rl.LoadTexture("assets/player.png"),
 		is_hovered = false,
 		is_pressed = false,
 	}
@@ -60,7 +60,7 @@ main :: proc() {
 
 draw_game :: proc(player: ^Entity) {
 	draw_player(player)
-	draw_debug_window(player);
+	draw_debug_window(player)
 }
 
 // TODO: Use CLAY
@@ -73,6 +73,7 @@ draw_debug_window :: proc(player: ^Entity) {
 draw_player :: proc(player: ^Entity) {
 	speed: f32 = 2000 // pixels per second
 	input: [2]f32 = {0, 0}
+	player.is_hovered = false
 
 	if rl.IsKeyDown(.UP) || button_up {input.y -= 1}
 	if rl.IsKeyDown(.DOWN) || button_down {input.y += 1}
@@ -84,6 +85,29 @@ draw_player :: proc(player: ^Entity) {
 	player.y = player_pos[1]
 
 	rl.DrawTextureV(player.sprite, player_pos, rl.WHITE)
+
+	if (is_mouse_over(player)) do draw_rectangle(player, rl.RED)
+}
+
+is_mouse_over :: proc(entity: ^Entity) -> bool {
+	mouse := rl.GetMousePosition()
+	w := f32(entity.sprite.width)
+	h := f32(entity.sprite.height)
+
+	if mouse.x >= entity.x &&
+	   mouse.x <= entity.x + w &&
+	   mouse.y >= entity.y &&
+	   mouse.y <= entity.y + h {
+		entity.is_hovered = true
+	}
+
+	return entity.is_hovered
+}
+
+draw_rectangle :: proc(entity: ^Entity, color: rl.Color) {
+	w := f32(entity.sprite.width)
+	h := f32(entity.sprite.height)
+	rl.DrawRectangleLines(i32(entity.x), i32(entity.y), i32(w), i32(h), color)
 }
 
 error_handler :: proc "c" (errorData: clay.ErrorData) {
