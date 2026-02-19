@@ -15,12 +15,14 @@ button_left: bool
 button_right: bool
 is_mouse_down: bool
 
-player_pos: rl.Vector2 = {500, 100}
 mouse_pos: rl.Vector2 = {0, 0}
+
+enemy_count := 0
 
 EntityKind :: enum {
 	button,
 	player,
+	enemy,
 }
 
 Entity :: struct {
@@ -37,13 +39,8 @@ main :: proc() {
 	rl.InitWindow(1280, 720, "My Odin + Raylib game")
 	b.init_clay(rl.LoadFont("assets/arial.ttf"), error_handler)
 
-	player: Entity = {
-		id         = "player",
-		kind       = EntityKind.player,
-		sprite     = rl.LoadTexture("assets/player.png"),
-		is_hovered = false,
-		is_pressed = false,
-	}
+	player := spawn_player()
+	enemy := spawn_enemy()
 
 	for !rl.WindowShouldClose() {
 		update_input_state()
@@ -51,16 +48,40 @@ main :: proc() {
 		render_commands := create_layout()
 		b.clay_raylib_render(&render_commands)
 
-		draw_game(&player)
+		draw_player(&player)
+		draw_enemy(&enemy)
+		draw_debug_window(&player)
+
 		rl.EndDrawing()
 	}
 
 	rl.CloseWindow()
 }
 
-draw_game :: proc(player: ^Entity) {
-	draw_player(player)
-	draw_debug_window(player)
+spawn_player :: proc() -> Entity {
+	entity: Entity = {
+		id         = "player",
+		kind       = EntityKind.player,
+		sprite     = rl.LoadTexture("assets/player.png"),
+		is_hovered = false,
+		is_pressed = false,
+		x          = 500,
+		y          = 100,
+	}
+	return entity
+}
+
+spawn_enemy :: proc() -> Entity {
+	entity: Entity = {
+		id     = fmt.tprintf("enemy_%i", enemy_count),
+		kind   = EntityKind.enemy,
+		sprite = rl.LoadTexture("assets/devil.png"),
+		x      = 200,
+		y      = 200,
+	}
+
+	enemy_count += 1
+	return entity
 }
 
 // TODO: Use CLAY
@@ -70,23 +91,29 @@ draw_debug_window :: proc(player: ^Entity) {
 	rl.DrawText(pos_text, 1280 - text_width - 16, 720 - 30, 20, rl.WHITE)
 }
 
-draw_player :: proc(player: ^Entity) {
+draw_enemy :: proc(entity: ^Entity) {
+	entity_pos := rl.Vector2{entity.x, entity.y}
+	rl.DrawTextureV(entity.sprite, entity_pos, rl.WHITE)
+}
+
+draw_player :: proc(entity: ^Entity) {
 	speed: f32 = 2000 // pixels per second
 	input: [2]f32 = {0, 0}
-	player.is_hovered = false
+	entity.is_hovered = false
 
 	if rl.IsKeyDown(.UP) || button_up {input.y -= 1}
 	if rl.IsKeyDown(.DOWN) || button_down {input.y += 1}
 	if rl.IsKeyDown(.LEFT) || button_left {input.x -= 1}
 	if rl.IsKeyDown(.RIGHT) || button_right {input.x += 1}
 
-	player_pos += la.normalize0(input) * speed * rl.GetFrameTime()
-	player.x = player_pos[0]
-	player.y = player_pos[1]
+	entity_pos := rl.Vector2{entity.x, entity.y}
+	entity_pos += la.normalize0(input) * speed * rl.GetFrameTime()
+	entity.x = entity_pos.x
+	entity.y = entity_pos.y
 
-	rl.DrawTextureV(player.sprite, player_pos, rl.WHITE)
+	rl.DrawTextureV(entity.sprite, entity_pos, rl.WHITE)
 
-	if (is_mouse_over(player)) do draw_rectangle(player, rl.RED)
+	if (is_mouse_over(entity)) do draw_rectangle(entity, rl.RED)
 }
 
 is_mouse_over :: proc(entity: ^Entity) -> bool {
