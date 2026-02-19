@@ -93,7 +93,9 @@ draw_debug_window :: proc(player: ^Entity) {
 
 draw_enemy :: proc(entity: ^Entity) {
 	entity_pos := rl.Vector2{entity.x, entity.y}
-	rl.DrawTextureV(entity.sprite, entity_pos, rl.WHITE)
+	rl.DrawTextureEx(entity.sprite, entity_pos, 0, 2.0, rl.WHITE)
+
+	if (is_mouse_over(entity)) do draw_rectangle(entity, rl.RED)
 }
 
 draw_player :: proc(entity: ^Entity) {
