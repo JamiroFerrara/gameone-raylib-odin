@@ -4,6 +4,7 @@ import b "base"
 import la "core:math/linalg"
 import clay "lib/clay-odin"
 import rl "vendor:raylib"
+import fmt "core:fmt"
 
 CONFIG_PATH :: "config.json"
 
@@ -17,11 +18,32 @@ is_mouse_down: bool
 player_pos: rl.Vector2 = {500, 100}
 mouse_pos: rl.Vector2 = {0, 0}
 
+EntityKind :: enum {
+	button,
+	player,
+}
+
+Entity :: struct {
+	id:         string,
+	kind:       EntityKind,
+	is_hovered: bool,
+	is_pressed: bool,
+	sprite:     rl.Texture2D,
+	x:          f32,
+	y:          f32,
+}
+
 main :: proc() {
 	rl.InitWindow(1280, 720, "My Odin + Raylib game")
 	b.init_clay(rl.LoadFont("assets/arial.ttf"), error_handler)
 
-	player := rl.LoadTexture("assets/player.png")
+	player: Entity = {
+		id     = "player",
+		kind   = EntityKind.player,
+		sprite = rl.LoadTexture("assets/player.png"),
+		is_hovered = false,
+		is_pressed = false,
+	}
 
 	for !rl.WindowShouldClose() {
 		update_input_state()
@@ -29,14 +51,26 @@ main :: proc() {
 		render_commands := create_layout()
 		b.clay_raylib_render(&render_commands)
 
-		draw_game(player)
+		draw_game(&player)
 		rl.EndDrawing()
 	}
 
 	rl.CloseWindow()
 }
 
-draw_game :: proc(player: rl.Texture2D) {
+draw_game :: proc(player: ^Entity) {
+	draw_player(player)
+	draw_debug_window(player);
+}
+
+// TODO: Use CLAY
+draw_debug_window :: proc(player: ^Entity) {
+	pos_text := fmt.ctprintf("Pos: %.0f, %.0f", player.x, player.y)
+	text_width := rl.MeasureText(pos_text, 20)
+	rl.DrawText(pos_text, 1280 - text_width - 16, 720 - 30, 20, rl.WHITE)
+}
+
+draw_player :: proc(player: ^Entity) {
 	speed: f32 = 2000 // pixels per second
 	input: [2]f32 = {0, 0}
 
@@ -46,8 +80,10 @@ draw_game :: proc(player: rl.Texture2D) {
 	if rl.IsKeyDown(.RIGHT) || button_right {input.x += 1}
 
 	player_pos += la.normalize0(input) * speed * rl.GetFrameTime()
+	player.x = player_pos[0]
+	player.y = player_pos[1]
 
-	rl.DrawTextureV(player, player_pos, rl.WHITE)
+	rl.DrawTextureV(player.sprite, player_pos, rl.WHITE)
 }
 
 error_handler :: proc "c" (errorData: clay.ErrorData) {
