@@ -1,6 +1,6 @@
-package main
+package base
 
-import clay "lib/clay-odin"
+import clay "../lib/clay-odin"
 
 // Catppuccin Mocha Palette
 COLOR_BASE     :: clay.Color{30, 30, 46, 255}    // Background

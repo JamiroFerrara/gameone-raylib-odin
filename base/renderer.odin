@@ -1,8 +1,8 @@
-package main
+package base
 
+import clay "../lib/clay-odin"
 import "core:unicode/utf8"
 import "base:runtime"
-import clay "lib/clay-odin"
 import "core:math"
 import "core:strings"
 import rl "vendor:raylib"
@@ -10,6 +10,16 @@ import rl "vendor:raylib"
 Raylib_Font :: struct {
     fontId: u16,
     font:   rl.Font,
+}
+
+init_clay :: proc(font: rl.Font, error_handler: proc "c" (clay.ErrorData)) {
+    min_memory_size := clay.MinMemorySize()
+    memory := make([^]u8, min_memory_size)
+    arena: clay.Arena = clay.CreateArenaWithCapacityAndMemory(uint(min_memory_size), memory)
+    clay.Initialize(arena, {1280, 720}, {handler = error_handler})
+
+    append(&raylib_fonts, Raylib_Font{fontId = 0, font = font})
+    clay.SetMeasureTextFunction(measure_text_unicode, nil)
 }
 
 clay_color_to_rl_color :: proc(color: clay.Color) -> rl.Color {

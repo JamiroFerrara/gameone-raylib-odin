@@ -1,10 +1,12 @@
-package main
+package base
 
-import clay "lib/clay-odin"
+import clay "../lib/clay-odin"
+import rl "vendor:raylib"
 
 button :: proc(text: string, id: string, pressed: ^bool) {
 	clay_id := clay.ID(id)
 	hovered := clay.PointerOver(clay_id)
+	is_mouse_down := rl.IsMouseButtonDown(.LEFT)
 	
 	pressed^ = hovered && is_mouse_down
 

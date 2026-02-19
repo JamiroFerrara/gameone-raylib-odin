@@ -3,26 +3,26 @@ package main
 import la "core:math/linalg"
 import clay "lib/clay-odin"
 import rl "vendor:raylib"
+import b "base"
 
 CONFIG_PATH :: "config.json"
 
-player_pos: rl.Vector2 = {0, 0}
+// Input state
+button_up: bool
+button_down: bool
+button_left: bool
+button_right: bool
+is_mouse_down: bool
+
+player_pos: rl.Vector2 = {500, 100}
 mouse_pos_x := f32(0)
 mouse_pos_y := f32(0)
 
 main :: proc() {
 	rl.InitWindow(1280, 720, "My Odin + Raylib game")
+	b.init_clay(rl.LoadFont("assets/arial.ttf"), error_handler)
 
-	font := rl.LoadFont("assets/arial.ttf")
 	player := rl.LoadTexture("assets/player.png")
-
-	min_memory_size := clay.MinMemorySize()
-	memory := make([^]u8, min_memory_size)
-	arena: clay.Arena = clay.CreateArenaWithCapacityAndMemory(uint(min_memory_size), memory)
-	clay.Initialize(arena, {1280, 720}, {handler = error_handler})
-
-	append(&raylib_fonts, Raylib_Font{fontId = 0, font = font})
-	clay.SetMeasureTextFunction(measure_text_unicode, nil)
 
 	for !rl.WindowShouldClose() {
 		mouse_pos_x = f32(rl.GetMouseX())
@@ -32,7 +32,7 @@ main :: proc() {
 		clay.SetPointerState({mouse_pos_x, mouse_pos_y}, is_mouse_down)
 
 		render_commands := create_layout()
-		clay_raylib_render(&render_commands)
+		b.clay_raylib_render(&render_commands)
 
 		draw_game(player)
 

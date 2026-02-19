@@ -1,4 +1,4 @@
-package main
+package base
 
 import "core:os"
 
@@ -7,8 +7,8 @@ Config :: struct {
 	surname: string,
 }
 
-parse_config :: proc() -> Config {
-	data, file_exists := os.read_entire_file(CONFIG_PATH, context.temp_allocator)
+parse_config :: proc(path: string) -> Config {
+	data, file_exists := os.read_entire_file(path, context.temp_allocator)
 	assert(file_exists) // No configuration so program is broken
 
 	config, ok := json_deserialize(data, Config)
