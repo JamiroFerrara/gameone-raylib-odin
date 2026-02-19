@@ -6,15 +6,15 @@ import rl "vendor:raylib"
 
 CONFIG_PATH :: "config.json"
 
+player_pos: rl.Vector2 = {0, 0}
 mouse_pos_x := f32(0)
 mouse_pos_y := f32(0)
-is_mouse_down := false
 
 main :: proc() {
 	rl.InitWindow(1280, 720, "My Odin + Raylib game")
-	player := rl.LoadTexture("assets/player.png")
+
 	font := rl.LoadFont("assets/arial.ttf")
-	player_pos: rl.Vector2 = {0, 0}
+	player := rl.LoadTexture("assets/player.png")
 
 	min_memory_size := clay.MinMemorySize()
 	memory := make([^]u8, min_memory_size)
@@ -31,8 +31,10 @@ main :: proc() {
 
 		clay.SetPointerState({mouse_pos_x, mouse_pos_y}, is_mouse_down)
 
-		render_commands := create_layout(&player)
+		render_commands := create_layout()
 		clay_raylib_render(&render_commands)
+
+		draw_game(player)
 
 		rl.EndDrawing()
 	}
@@ -43,22 +45,16 @@ main :: proc() {
 error_handler :: proc "c" (errorData: clay.ErrorData) {
 }
 
-// speed: f32 = 2000 // pixels per second
-// for !rl.WindowShouldClose() {
-// 	// ----- input -----
-// 	input: [2]f32 = {0, 0}
-//
-// 	if rl.IsKeyDown(.UP) {input.y -= 1}
-// 	if rl.IsKeyDown(.DOWN) {input.y += 1}
-// 	if rl.IsKeyDown(.LEFT) {input.x -= 1}
-// 	if rl.IsKeyDown(.RIGHT) {input.x += 1}
-//
-// 	// move
-// 	player_pos += la.normalize0(input) * speed * rl.GetFrameTime()
-//
-// 	// ----- draw -----
-// 	rl.BeginDrawing()
-// 	rl.ClearBackground({160, 200, 255, 255})
-// 	rl.DrawTextureV(player, player_pos, rl.WHITE)
-// 	rl.EndDrawing()
-// }
+draw_game :: proc(player: rl.Texture2D) {
+	speed: f32 = 2000 // pixels per second
+	input: [2]f32 = {0, 0}
+
+	if rl.IsKeyDown(.UP) || button_up {input.y -= 1}
+	if rl.IsKeyDown(.DOWN) || button_down {input.y += 1}
+	if rl.IsKeyDown(.LEFT) || button_left {input.x -= 1}
+	if rl.IsKeyDown(.RIGHT) || button_right {input.x += 1}
+
+	player_pos += la.normalize0(input) * speed * rl.GetFrameTime()
+
+	rl.DrawTextureV(player, player_pos, rl.WHITE)
+}

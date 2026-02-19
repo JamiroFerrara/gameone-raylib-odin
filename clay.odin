@@ -2,6 +2,12 @@ package main
 
 import clay "lib/clay-odin"
 
+button_up: bool
+button_down: bool
+button_left: bool
+button_right: bool
+is_mouse_down: bool
+
 // Catppuccin Mocha Palette
 COLOR_BASE     :: clay.Color{30, 30, 46, 255}    // Background
 COLOR_SURFACE  :: clay.Color{49, 50, 68, 255}    // Surface
@@ -22,9 +28,11 @@ COLOR_BLACK      :: clay.Color{0, 0, 0, 255}
 
 // Layout config is just a struct that can be declared statically, or inline
 
-button :: proc(text: string, id: string) {
+button :: proc(text: string, id: string, pressed: ^bool) {
 	clay_id := clay.ID(id)
 	hovered := clay.PointerOver(clay_id)
+	
+	pressed^ = hovered && is_mouse_down
 
 	btn_bg := COLOR_SURFACE
 	if hovered && is_mouse_down {
@@ -51,7 +59,7 @@ button :: proc(text: string, id: string) {
 }
 
 // An example function to create your layout tree
-create_layout :: proc(texture: rawptr = nil) -> clay.ClayArray(clay.RenderCommand) {
+create_layout :: proc() -> clay.ClayArray(clay.RenderCommand) {
 	// Begin constructing the layout.
 	clay.BeginLayout()
 
@@ -68,10 +76,10 @@ create_layout :: proc(texture: rawptr = nil) -> clay.ClayArray(clay.RenderComman
 		backgroundColor = COLOR_BASE,
 	},
 	) {
-		button("up", "b1")
-		button("down", "b2")
-		button("left", "b3")
-		button("right", "b4")
+		button("up", "b1", &button_up)
+		button("down", "b2", &button_down)
+		button("left", "b3", &button_left)
+		button("right", "b4", &button_right)
 	}
 
 
