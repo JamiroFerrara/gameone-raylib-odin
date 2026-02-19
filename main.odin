@@ -23,6 +23,8 @@ main :: proc() {
 	clay.SetMeasureTextFunction(measure_text, nil)
 	clay.SetPointerState({mouse_pos_x, mouse_pos_y}, is_mouse_down)
 
+	create_layout()
+
 	rl.CloseWindow()
 }
 
