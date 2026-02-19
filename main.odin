@@ -9,37 +9,44 @@ CONFIG_PATH :: "config.json"
 main :: proc() {
 	rl.InitWindow(1280, 720, "My Odin + Raylib game")
 	player := rl.LoadTexture("assets/player.png")
-	player_pos: rl.Vector2 = {0, 0} // initialise
+	player_pos: rl.Vector2 = {0, 0}
 
-	mouse_pos_x :: 0
-	mouse_pos_y :: 0
-	is_mouse_down :: false
+	mouse_pos_x := f32(0)
+	mouse_pos_y := f32(0)
+	is_mouse_down := false
 
-	// clay
 	min_memory_size := clay.MinMemorySize()
 	memory := make([^]u8, min_memory_size)
 	arena: clay.Arena = clay.CreateArenaWithCapacityAndMemory(uint(min_memory_size), memory)
-	clay.Initialize(arena, {1080, 720}, {handler = error_handler})
-	clay.SetMeasureTextFunction(measure_text, nil)
-	clay.SetPointerState({mouse_pos_x, mouse_pos_y}, is_mouse_down)
+	clay.Initialize(arena, {1280, 720}, {handler = error_handler})
 
-	create_layout()
+	default_font := rl.GetFontDefault()
+	append(&raylib_fonts, Raylib_Font{fontId = 0, font = default_font})
+	clay.SetMeasureTextFunction(measure_text, nil)
+
+	for !rl.WindowShouldClose() {
+		mouse_pos_x = f32(rl.GetMouseX())
+		mouse_pos_y = f32(rl.GetMouseY())
+		is_mouse_down = rl.IsMouseButtonDown(.LEFT)
+
+		clay.SetPointerState({mouse_pos_x, mouse_pos_y}, is_mouse_down)
+
+		create_layout()
+
+		rl.BeginDrawing()
+		rl.ClearBackground({160, 200, 255, 255})
+		rl.DrawTextureV(player, player_pos, rl.WHITE)
+
+		render_commands := clay.EndLayout()
+		clay_raylib_render(&render_commands)
+
+		rl.EndDrawing()
+	}
 
 	rl.CloseWindow()
 }
 
 error_handler :: proc "c" (errorData: clay.ErrorData) {
-	// Do something with the error data.
-}
-
-measure_text :: proc "c" (
-	text: clay.StringSlice,
-	config: ^clay.TextElementConfig,
-	userData: rawptr,
-) -> clay.Dimensions {
-	// clay.TextElementConfig contains members such as fontId, fontSize, letterSpacing, etc..
-	// Note: clay.String->chars is not guaranteed to be null terminated
-	return {width = f32(text.length * i32(config.fontSize)), height = f32(config.fontSize)}
 }
 
 // speed: f32 = 2000 // pixels per second

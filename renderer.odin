@@ -19,7 +19,7 @@ clay_color_to_rl_color :: proc(color: clay.Color) -> rl.Color {
 raylib_fonts := [dynamic]Raylib_Font{}
 
 // Alias for compatibility, default to ascii support
-// measure_text :: measure_text_ascii
+measure_text :: measure_text_ascii
 
 measure_text_unicode :: proc "c" (text: clay.StringSlice, config: ^clay.TextElementConfig, userData: rawptr) -> clay.Dimensions {
     // Needed for grapheme_count
@@ -59,34 +59,34 @@ measure_text_unicode :: proc "c" (text: clay.StringSlice, config: ^clay.TextElem
 	return {width = line_width * scaleFactor + total_spacing, height = f32(config.fontSize)}
 }
 
-// measure_text_ascii :: proc "c" (text: clay.StringSlice, config: ^clay.TextElementConfig, userData: rawptr) -> clay.Dimensions {    
-// 	line_width: f32 = 0
-//     
-// 	font := raylib_fonts[config.fontId].font
-// 	text_str := string(text.chars[:text.length])
-//
-// 	for i in 0..<len(text_str) {
-// 		glyph_index := text_str[i] - 32
-//
-//         glyph := font.glyphs[glyph_index]
-//
-// 		if glyph.advanceX != 0 {
-// 			line_width += f32(glyph.advanceX)
-// 		} else {
-// 			line_width += font.recs[glyph_index].width + f32(font.glyphs[glyph_index].offsetX)
-// 		}
-// 	}
-//
-// 	scaleFactor := f32(config.fontSize) / f32(font.baseSize)
-//
-//     // Note: 
-//     //   I'd expect this to be `len(text_str) - 1`, 
-//     //   but that seems to be one letterSpacing too small
-//     //   maybe that's a raylib bug, maybe that's Clay?
-// 	total_spacing := f32(len(text_str)) * f32(config.letterSpacing)
-//
-// 	return {width = line_width * scaleFactor + total_spacing, height = f32(config.fontSize)}
-// }
+measure_text_ascii :: proc "c" (text: clay.StringSlice, config: ^clay.TextElementConfig, userData: rawptr) -> clay.Dimensions {    
+	line_width: f32 = 0
+    
+	font := raylib_fonts[config.fontId].font
+	text_str := string(text.chars[:text.length])
+
+	for i in 0..<len(text_str) {
+		glyph_index := text_str[i] - 32
+
+        glyph := font.glyphs[glyph_index]
+
+		if glyph.advanceX != 0 {
+			line_width += f32(glyph.advanceX)
+		} else {
+			line_width += font.recs[glyph_index].width + f32(font.glyphs[glyph_index].offsetX)
+		}
+	}
+
+	scaleFactor := f32(config.fontSize) / f32(font.baseSize)
+
+    // Note: 
+    //   I'd expect this to be `len(text_str) - 1`, 
+    //   but that seems to be one letterSpacing too small
+    //   maybe that's a raylib bug, maybe that's Clay?
+	total_spacing := f32(len(text_str)) * f32(config.letterSpacing)
+
+	return {width = line_width * scaleFactor + total_spacing, height = f32(config.fontSize)}
+}
 
 clay_raylib_render :: proc(render_commands: ^clay.ClayArray(clay.RenderCommand), allocator := context.temp_allocator) {
     for i in 0 ..< render_commands.length {
