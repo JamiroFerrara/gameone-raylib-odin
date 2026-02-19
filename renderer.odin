@@ -19,7 +19,7 @@ clay_color_to_rl_color :: proc(color: clay.Color) -> rl.Color {
 raylib_fonts := [dynamic]Raylib_Font{}
 
 // Alias for compatibility, default to ascii support
-measure_text :: measure_text_ascii
+// measure_text :: measure_text_ascii
 
 measure_text_unicode :: proc "c" (text: clay.StringSlice, config: ^clay.TextElementConfig, userData: rawptr) -> clay.Dimensions {
     // Needed for grapheme_count

@@ -6,23 +6,23 @@ import rl "vendor:raylib"
 
 CONFIG_PATH :: "config.json"
 
+mouse_pos_x := f32(0)
+mouse_pos_y := f32(0)
+is_mouse_down := false
+
 main :: proc() {
 	rl.InitWindow(1280, 720, "My Odin + Raylib game")
 	player := rl.LoadTexture("assets/player.png")
+	font := rl.LoadFont("assets/arial.ttf")
 	player_pos: rl.Vector2 = {0, 0}
-
-	mouse_pos_x := f32(0)
-	mouse_pos_y := f32(0)
-	is_mouse_down := false
 
 	min_memory_size := clay.MinMemorySize()
 	memory := make([^]u8, min_memory_size)
 	arena: clay.Arena = clay.CreateArenaWithCapacityAndMemory(uint(min_memory_size), memory)
 	clay.Initialize(arena, {1280, 720}, {handler = error_handler})
 
-	default_font := rl.GetFontDefault()
-	append(&raylib_fonts, Raylib_Font{fontId = 0, font = default_font})
-	clay.SetMeasureTextFunction(measure_text, nil)
+	append(&raylib_fonts, Raylib_Font{fontId = 0, font = font})
+	clay.SetMeasureTextFunction(measure_text_unicode, nil)
 
 	for !rl.WindowShouldClose() {
 		mouse_pos_x = f32(rl.GetMouseX())
@@ -31,13 +31,7 @@ main :: proc() {
 
 		clay.SetPointerState({mouse_pos_x, mouse_pos_y}, is_mouse_down)
 
-		create_layout()
-
-		rl.BeginDrawing()
-		rl.ClearBackground({160, 200, 255, 255})
-		rl.DrawTextureV(player, player_pos, rl.WHITE)
-
-		render_commands := clay.EndLayout()
+		render_commands := create_layout(&player)
 		clay_raylib_render(&render_commands)
 
 		rl.EndDrawing()
