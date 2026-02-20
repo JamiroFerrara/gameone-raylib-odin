@@ -11,15 +11,16 @@ Raylib_Font :: struct {
     fontId: u16,
     font:   rl.Font,
 }
-
 init_clay :: proc(font: cstring, error_handler: proc "c" (clay.ErrorData)) {
     min_memory_size := clay.MinMemorySize()
     memory := make([^]u8, min_memory_size)
     arena: clay.Arena = clay.CreateArenaWithCapacityAndMemory(uint(min_memory_size), memory)
     clay.Initialize(arena, {1280, 720}, {handler = error_handler})
 
-    append(&raylib_fonts, Raylib_Font{fontId = 0, font = rl.LoadFont(font)})
+    font := rl.LoadFontEx(font, 96, nil, 0);
+    append(&raylib_fonts, Raylib_Font{fontId = 0, font = font})
     clay.SetMeasureTextFunction(measure_text_unicode, nil)
+    rl.SetTextureFilter(font.texture, rl.TextureFilter.TRILINEAR)
 }
 
 clay_color_to_rl_color :: proc(color: clay.Color) -> rl.Color {

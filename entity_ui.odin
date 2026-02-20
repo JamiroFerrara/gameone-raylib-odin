@@ -63,7 +63,7 @@ FlexConfig_Default :: FlexConfig {
 	fill_v    = false,
 }
 
-	flex :: proc(config: FlexConfig = FlexConfig_Default, body: proc()) {
+flex :: proc(config: FlexConfig = FlexConfig_Default, body: proc()) {
 	align_x := config.center ? clay.LayoutAlignmentX.Center : clay.LayoutAlignmentX.Left
 	align_y := config.center ? clay.LayoutAlignmentY.Center : clay.LayoutAlignmentY.Top
 
@@ -73,14 +73,14 @@ FlexConfig_Default :: FlexConfig {
 	height := do_fill_v ? clay.SizingGrow({}) : config.height
 
 	entity := EntityUI {
-		direction      = config.horizinal ? .LeftToRight : .TopToBottom,
-		gap            = config.gap,
-		width          = width,
-		height         = height,
-		padding        = config.padding,
-		bg_color       = config.bg_color,
-		childAlignX    = align_x,
-		childAlignY    = align_y,
+		direction   = config.horizinal ? .LeftToRight : .TopToBottom,
+		gap         = config.gap,
+		width       = width,
+		height      = height,
+		padding     = config.padding,
+		bg_color    = config.bg_color,
+		childAlignX = align_x,
+		childAlignY = align_y,
 	}
 	render_ui_element(entity, body)
 }
@@ -105,20 +105,20 @@ render_ui_element :: proc(config: EntityUI, body: proc()) {
 }
 
 TextConfig :: struct {
-	text:       string,
-	fontSize:   u16,
-	color:      clay.Color,
+	text:     string,
+	fontSize: u16,
+	color:    clay.Color,
 }
 
 TextConfig_Default :: TextConfig {
 	text     = "",
-	fontSize = 20,
-	color    = {255, 255, 255, 255},
+	fontSize = 100,
+	color    = b.COLOR_TEXT,
 }
 
 text :: proc(text_content: string, config: TextConfig = TextConfig_Default) {
-	clay.TextDynamic(text_content, clay.TextConfig({
-		textColor = config.color,
-		fontSize = config.fontSize,
-	}))
+	clay.TextDynamic(
+		text_content,
+		clay.TextConfig({textColor = config.color, fontSize = config.fontSize}),
+	)
 }
