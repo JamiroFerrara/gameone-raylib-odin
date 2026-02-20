@@ -3,7 +3,7 @@ package main
 import clay "lib/clay-odin"
 import b "base"
 
-create_layout :: proc() -> clay.ClayArray(clay.RenderCommand) {
+draw_layout :: proc() -> clay.ClayArray(clay.RenderCommand) {
 	clay.BeginLayout()
 
 	if clay.UI()(
@@ -24,5 +24,7 @@ create_layout :: proc() -> clay.ClayArray(clay.RenderCommand) {
 		b.button("jump", "b5", &button_jump)
 	}
 
-	return clay.EndLayout()
+	render_commands := clay.EndLayout()
+	b.clay_raylib_render(&render_commands)
+	return render_commands
 }
