@@ -43,16 +43,17 @@ main :: proc() {
 	for !rl.WindowShouldClose() {
 		mem.arena_free_all(&frame_arena)
 
-		draw_layout()
-
-		// if game_over {
-		// 	draw_game_over("you ded")
-		// 	continue
-		// }
-		//
-		// handle_input()
-		// draw_entities(entities)
-		// draw_debug_window(&entities)
+		draw_layout(proc() {
+				// if game_over {
+				// 	draw_game_over("you ded")
+				// 	continue
+				// }
+				//
+				// handle_input()
+				// draw_entities(entities)
+				draw_debug_window()
+			},
+		)
 
 		rl.EndDrawing()
 	}
@@ -60,17 +61,8 @@ main :: proc() {
 	rl.CloseWindow()
 }
 
-// TODO: Use CLAY
-draw_debug_window :: proc(entities: ^map[string]^Entity) {
-	player := entities["player"]
-
-	pos_text := fmt.ctprintf("Pos: %.0f, %.0f", player.x, player.y)
-	text_width := rl.MeasureText(pos_text, 20)
-	rl.DrawText(pos_text, 1280 - text_width - 16, 720 - 60, 20, rl.WHITE)
-
-	lives_text := fmt.ctprintf("Lives: %d", lives)
-	lives_width := rl.MeasureText(lives_text, 20)
-	rl.DrawText(lives_text, 1280 - lives_width - 16, 720 - 30, 20, rl.WHITE)
+draw_debug_window :: proc() {
+	// TODO:
 }
 
 draw_rectangle :: proc(entity: ^Entity, color: rl.Color) {
