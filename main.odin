@@ -7,7 +7,6 @@ import mem "core:mem"
 import clay "lib/clay-odin"
 import rl "vendor:raylib"
 
-// Input state
 button_up: bool
 button_down: bool
 button_left: bool
@@ -33,36 +32,33 @@ main :: proc() {
 	rl.InitWindow(1280, 720, "My Odin + Raylib game")
 	b.init_clay("assets/arial.ttf", error_handler)
 
-	// Memory arenas
 	b.init_arena("entities")
 	entities := make(map[string]^Entity)
 	spawn_player(&entities)
 	spawn_enemy(&entities)
 
+	ui_ctx := b.ui_create_context()
+	defer b.ui_destroy_context(&ui_ctx)
+	b.ui_set_context(&ui_ctx)
+
 	frame_arena, _ := b.init_arena("frame")
 	for !rl.WindowShouldClose() {
 		mem.arena_free_all(&frame_arena)
 
-		draw_layout(proc() {
-				// if game_over {
-				// 	draw_game_over("you ded")
-				// 	continue
-				// }
-				//
-				// handle_input()
-				// draw_entities(entities)
-				draw_debug_window()
-			},
-		)
+		rl.BeginDrawing()
+		rl.ClearBackground(rl.BLACK)
+
+		handle_input()
+		b.ui_begin()
+
+		draw_layout(proc() {})
+
+		b.ui_end()
 
 		rl.EndDrawing()
 	}
 
 	rl.CloseWindow()
-}
-
-draw_debug_window :: proc() {
-	// TODO:
 }
 
 draw_rectangle :: proc(entity: ^Entity, color: rl.Color) {
