@@ -1,11 +1,14 @@
 package main
 
-import rl "vendor:raylib"
 import fmt "core:fmt"
 import la "core:math/linalg"
 import "core:mem"
+import rl "vendor:raylib"
 
-spawn_player :: proc(entities: ^map[string]^Entity, allocator: mem.Allocator = context.allocator) -> ^Entity {
+spawn_player :: proc(
+	entities: ^map[string]^Entity,
+	allocator: mem.Allocator = context.allocator,
+) -> ^Entity {
 	entity := new(Entity, allocator)
 	entity^ = {
 		id         = "player",
@@ -25,7 +28,10 @@ spawn_player :: proc(entities: ^map[string]^Entity, allocator: mem.Allocator = c
 	return entity
 }
 
-spawn_enemy :: proc(entities: ^map[string]^Entity, allocator: mem.Allocator = context.allocator) -> ^Entity {
+spawn_enemy :: proc(
+	entities: ^map[string]^Entity,
+	allocator: mem.Allocator = context.allocator,
+) -> ^Entity {
 	entity := new(Entity, allocator)
 	entity^ = {
 		id         = fmt.tprintf("enemy_%i", enemy_count),
@@ -94,26 +100,51 @@ draw_entities :: proc(entities: map[string]^Entity) {
 		entity_pos := rl.Vector2{entity.x, entity.y}
 		rl.DrawTextureEx(entity.sprite, entity_pos, 0, entity.scale, rl.WHITE)
 
-		if (is_colliding(entities["player"], entities["enemy"])) {
-			lives -= 1
-			if lives <= 0 {
-				game_over = true
-			} else {
-				entities["player"].x = PLAYER_START.x
-				entities["player"].y = PLAYER_START.y
-				entities["player"].vy = 0
-				entities["player"].on_ground = true
-				entities["enemy"].x = ENEMY_START.x
-				entities["enemy"].y = ENEMY_START.y
-			}
-		}
+		handle_enemy_collisions(entities)
 		if (is_mouse_over(entity) && entity.selectable) do draw_rectangle(entity, rl.RED)
 	}
 }
 
+handle_enemy_collisions :: proc(entities: map[string]^Entity) {
+	enemies := get_enemies(entities)
+	for k, enemy in enemies {
+		player := entities["player"]
+		if (is_colliding(player, enemy)) {
+			lives -= 1
+			if lives <= 0 {
+				game_over = true
+			} else {
+				player.x = PLAYER_START.x
+				player.y = PLAYER_START.y
+				player.vy = 0
+				player.on_ground = true
+				enemy.x = ENEMY_START.x
+				enemy.y = ENEMY_START.y
+			}
+		}
+	}
+}
+
+// Mabye pull this in separate file
+get_enemies :: proc(entities: map[string]^Entity) -> map[string]^Entity {return get_entity_kind(
+		entities,
+		EntityKind.enemy,
+	)}
+get_player :: proc(entities: map[string]^Entity) -> map[string]^Entity {return get_entity_kind(
+		entities,
+		EntityKind.player,
+	)}
+get_entity_kind :: proc(entities: map[string]^Entity, kind: EntityKind) -> map[string]^Entity {
+	res: map[string]^Entity
+	for k, entity in entities {
+		if (entity.kind == kind) do res[k] = entity
+	}
+	return res
+}
+
 is_colliding :: proc(entityA: ^Entity, entityB: ^Entity) -> bool {
-	if (entityA == nil) do return false;
-	if (entityB == nil) do return false;
+	if (entityA == nil) do return false
+	if (entityB == nil) do return false
 
 	a_left := entityA.x
 	a_right := entityA.x + f32(entityA.sprite.width) * entityA.scale
@@ -148,4 +179,3 @@ draw_game_over :: proc(text: cstring) {
 	text_width := rl.MeasureText(text, font_size)
 	rl.DrawText(text, 1280 / 2 - text_width / 2, 720 / 2 - font_size / 2, font_size, rl.RED)
 }
-

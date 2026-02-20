@@ -3,10 +3,9 @@ package main
 import b "base"
 import fmt "core:fmt"
 import la "core:math/linalg"
+import mem "core:mem"
 import clay "lib/clay-odin"
 import rl "vendor:raylib"
-
-CONFIG_PATH :: "config.json"
 
 // Input state
 button_up: bool
@@ -30,43 +29,28 @@ GRAVITY :: f32(2000)
 JUMP_VELOCITY :: f32(-1300)
 GROUND_Y :: f32(550)
 
-
-EntityKind :: enum {
-	button,
-	player,
-	enemy,
-}
-
-Entity :: struct {
-	id:         string,
-	kind:       EntityKind,
-	is_hovered: bool,
-	is_pressed: bool,
-	selectable: bool,
-	gravity:    bool,
-	sprite:     rl.Texture2D,
-	scale:      f32,
-	x:          f32,
-	y:          f32,
-	vy:         f32,
-	on_ground:  bool,
-}
-
 main :: proc() {
 	rl.InitWindow(1280, 720, "My Odin + Raylib game")
 	b.init_clay("assets/arial.ttf", error_handler)
 
-	entity_arena, entity_allocator := b.init_arena()
-
-	entities := make(map[string]^Entity) 
+	// Memory arenas
+	b.init_arena("entities")
+	entities := make(map[string]^Entity)
 	spawn_player(&entities)
 	spawn_enemy(&entities)
 
+	frame_arena, _ := b.init_arena("frame")
 	for !rl.WindowShouldClose() {
-		update_input_state()
-		draw_layout()
-		draw_entities(entities)
-		// draw_debug_window(&entities)
+		mem.arena_free_all(&frame_arena)
+
+		if game_over do draw_game_over("you ded")
+
+		if !game_over {
+			handle_input()
+			draw_layout()
+			draw_entities(entities)
+			draw_debug_window(&entities)
+		}
 
 		rl.EndDrawing()
 	}
@@ -96,7 +80,7 @@ draw_rectangle :: proc(entity: ^Entity, color: rl.Color) {
 error_handler :: proc "c" (errorData: clay.ErrorData) {
 }
 
-update_input_state :: proc() {
+handle_input :: proc() {
 	mouse_pos.x = f32(rl.GetMouseX())
 	mouse_pos.y = f32(rl.GetMouseY())
 	is_mouse_down = rl.IsMouseButtonDown(.LEFT)
