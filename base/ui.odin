@@ -221,6 +221,9 @@ button :: proc(id: string, config: ButtonConfig = ButtonConfig_Default) -> bool 
 	state.clicked = state.hovered && rl.IsMouseButtonPressed(.LEFT)
 
 	btn_width := config.w > 0 ? clay.SizingFixed(config.w) : clay.SizingFit({})
+	if (config.w == 99) {
+		btn_width = clay.SizingGrow()
+	}
 
 	clay._OpenElementWithId(clay_id)
 	clay.ConfigureOpenElement(
