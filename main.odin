@@ -42,6 +42,7 @@ main :: proc() {
 	b.ui_set_context(&ui_ctx)
 
 	frame_arena, _ := b.init_arena("frame")
+	rl.SetTargetFPS(144)
 	for !rl.WindowShouldClose() {
 		mem.arena_free_all(&frame_arena)
 
@@ -51,10 +52,11 @@ main :: proc() {
 		handle_input()
 		b.ui_begin()
 
-		draw_layout(proc() {})
+		draw_layout(proc() { })
 
 		b.ui_end()
 
+		render_circles()
 		rl.EndDrawing()
 	}
 
