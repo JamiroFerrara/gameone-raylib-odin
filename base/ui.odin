@@ -1,17 +1,18 @@
 package base
 
 import clay "../lib/clay-odin"
-import rl "vendor:raylib"
+import "core:math"
 import "core:strings"
+import rl "vendor:raylib"
 
 UI_ElementState :: struct {
-	id:       string,
-	hovered:  bool,
-	pressed:  bool,
-	clicked:  bool,
-	value:    f32,
-	text:     string,
-	checked:  bool,
+	id:      string,
+	hovered: bool,
+	pressed: bool,
+	clicked: bool,
+	value:   f32,
+	text:    string,
+	checked: bool,
 }
 
 UI_Context :: struct {
@@ -26,7 +27,7 @@ UI_Context :: struct {
 ui_ctx: ^UI_Context
 
 ui_create_context :: proc(allocator := context.allocator) -> UI_Context {
-	return UI_Context{
+	return UI_Context {
 		element_states = make(map[string]UI_ElementState, 64, allocator),
 		ids = make([dynamic]string, 0, 16, allocator),
 		flex_stack = make([dynamic]string, 0, 8, allocator),
@@ -54,13 +55,14 @@ ui_begin :: proc() {
 	}
 }
 
-ui_end :: proc() {
-}
+ui_end :: proc() { }
 
 get_or_create_state :: proc(id: string) -> (^UI_ElementState, bool) {
 	state, ok := &ui_ctx.element_states[id]
 	if !ok {
-		ui_ctx.element_states[id] = UI_ElementState{id = id}
+		ui_ctx.element_states[id] = UI_ElementState {
+			id = id,
+		}
 		state = &ui_ctx.element_states[id]
 	}
 	return state, ok
@@ -78,25 +80,29 @@ FlexConfig :: struct {
 	bg:           clay.Color,
 	cornerRadius: clay.CornerRadius,
 	center:       bool,
+	center_h:     bool,
+	center_w:     bool,
 	fill:         bool,
 	fill_w:       bool,
 	fill_h:       bool,
 }
 
 FlexConfig_Default :: FlexConfig {
-	horizontal   = true,
-	gap          = 5,
-	padding      = {0, 0, 0, 0},
-	bg           = {0, 0, 0, 0},
-	center       = false,
-	fill         = false,
-	fill_w       = false,
-	fill_h       = false,
+	horizontal = true,
+	gap        = 5,
+	padding    = {0, 0, 0, 0},
+	bg         = {0, 0, 0, 0},
+	center     = false,
+	center_h   = false,
+	center_w   = false,
+	fill       = false,
+	fill_w     = false,
+	fill_h     = false,
 }
 
-begin_flex :: proc(id: string, config: FlexConfig = FlexConfig_Default) {
-	align_x := config.center ? clay.LayoutAlignmentX.Center : clay.LayoutAlignmentX.Left
-	align_y := config.center ? clay.LayoutAlignmentY.Center : clay.LayoutAlignmentY.Top
+flex :: proc(id: string, config: FlexConfig = FlexConfig_Default) {
+	align_x := (config.center || config.center_h) ? clay.LayoutAlignmentX.Center : clay.LayoutAlignmentX.Left
+	align_y := (config.center || config.center_w) ? clay.LayoutAlignmentY.Center : clay.LayoutAlignmentY.Top
 
 	do_fill_h := config.fill || config.fill_w
 	do_fill_v := config.fill || config.fill_h
@@ -114,7 +120,8 @@ begin_flex :: proc(id: string, config: FlexConfig = FlexConfig_Default) {
 		height = do_fill_v ? clay.SizingGrow({}) : config.height
 	}
 
-	direction := config.horizontal ? clay.LayoutDirection.LeftToRight : clay.LayoutDirection.TopToBottom
+	direction :=
+		config.horizontal ? clay.LayoutDirection.LeftToRight : clay.LayoutDirection.TopToBottom
 
 	clay_id := clay.ID(id)
 	clay._OpenElementWithId(clay_id)
@@ -157,7 +164,7 @@ TextConfig_Default :: TextConfig {
 	wrapWidth = 0,
 }
 
-ui_text :: proc(id: string, text_content: string, config: TextConfig = TextConfig_Default) {
+text :: proc(id: string, text_content: string, config: TextConfig = TextConfig_Default) {
 	clay_id := clay.ID(id)
 	text_cfg := clay.TextConfig({textColor = config.color, fontSize = config.fontSize})
 	if config.fill {
@@ -179,21 +186,23 @@ ButtonConfig :: struct {
 	padding:      clay.Padding,
 	cornerRadius: clay.CornerRadius,
 	border:       clay.BorderElementConfig,
+	w:            f32,
 }
 
 ButtonConfig_Default :: ButtonConfig {
-	label        = "",
-	fontSize     = 20,
-	textColor    = COLOR_TEXT,
-	bg           = COLOR_SURFACE,
-	hoverBg      = COLOR_OVERLAY,
-	pressedBg    = COLOR_PRIMARY,
-	padding      = {8, 8, 8, 8},
+	label = "",
+	fontSize = 20,
+	textColor = COLOR_TEXT,
+	bg = COLOR_SURFACE,
+	hoverBg = COLOR_OVERLAY,
+	pressedBg = COLOR_PRIMARY,
+	padding = {8, 8, 8, 8},
 	cornerRadius = {6, 6, 6, 6},
-	border       = {width = {left = 2, right = 2, top = 2, bottom = 2}, color = COLOR_BLACK},
+	border = {width = {left = 2, right = 2, top = 2, bottom = 2}, color = COLOR_BLACK},
+	w = 0,
 }
 
-ui_button :: proc(id: string, config: ButtonConfig = ButtonConfig_Default) -> bool {
+button :: proc(id: string, config: ButtonConfig = ButtonConfig_Default) -> bool {
 	state, _ := get_or_create_state(id)
 
 	clay_id := clay.ID(id)
@@ -211,14 +220,16 @@ ui_button :: proc(id: string, config: ButtonConfig = ButtonConfig_Default) -> bo
 
 	state.clicked = state.hovered && rl.IsMouseButtonPressed(.LEFT)
 
+	btn_width := config.w > 0 ? clay.SizingFixed(config.w) : clay.SizingFit({})
+
 	clay._OpenElementWithId(clay_id)
 	clay.ConfigureOpenElement(
 		{
 			layout = {
-				sizing = {width = clay.SizingFit()},
+				sizing = {width = btn_width},
 				padding = config.padding,
 				childGap = 8,
-				childAlignment = {y = .Center},
+				childAlignment = {x = .Center, y = .Center},
 			},
 			backgroundColor = btn_bg,
 			border = config.border,
@@ -226,130 +237,8 @@ ui_button :: proc(id: string, config: ButtonConfig = ButtonConfig_Default) -> bo
 		},
 	)
 	text_id := strings.concatenate([]string{id, "_text"})
-	ui_text(text_id, config.label, TextConfig{fontSize = config.fontSize, color = config.textColor})
+	text(text_id, config.label, TextConfig{fontSize = config.fontSize, color = config.textColor})
 	clay._CloseElement()
 
 	return state.clicked
-}
-
-CheckboxConfig :: struct {
-	label:        string,
-	fontSize:     u16,
-	textColor:    clay.Color,
-	checked:      bool,
-	bg:           clay.Color,
-	checkedBg:    clay.Color,
-	padding:      clay.Padding,
-	cornerRadius: clay.CornerRadius,
-}
-
-CheckboxConfig_Default :: CheckboxConfig {
-	label        = "",
-	fontSize     = 20,
-	textColor    = COLOR_TEXT,
-	bg           = COLOR_SURFACE,
-	checkedBg    = COLOR_PRIMARY,
-	padding      = {4, 4, 4, 4},
-	cornerRadius = {4, 4, 4, 4},
-}
-
-ui_checkbox :: proc(id: string, checked: bool, config: CheckboxConfig = CheckboxConfig_Default) -> (bool, bool) {
-	state, _ := get_or_create_state(id)
-	state.checked = checked
-
-	clay_id := clay.ID(id)
-	state.hovered = clay.PointerOver(clay_id)
-
-	clicked := state.hovered && rl.IsMouseButtonPressed(.LEFT)
-	if clicked {
-		state.checked = !state.checked
-	}
-
-	checkbox_bg := state.checked ? config.checkedBg : config.bg
-
-	box_id := strings.concatenate([]string{id, "_box"})
-	clay._OpenElementWithId(clay_id)
-	clay.ConfigureOpenElement(
-		{
-			layout = {
-				sizing = {width = clay.SizingFit()},
-				padding = config.padding,
-				childGap = 8,
-				childAlignment = {x = .Center, y = .Center},
-			},
-			backgroundColor = checkbox_bg,
-			cornerRadius = config.cornerRadius,
-		},
-	)
-	box_text_id := strings.concatenate([]string{box_id, "_text"})
-	ui_text(box_text_id, state.checked ? "X" : "", TextConfig{fontSize = config.fontSize})
-	clay._CloseElement()
-
-	if config.label != "" {
-		label_id := strings.concatenate([]string{id, "_label"})
-		ui_text(label_id, config.label, TextConfig{fontSize = config.fontSize, color = config.textColor})
-	}
-
-	return state.checked, clicked
-}
-
-SliderConfig :: struct {
-	min:         f32,
-	max:         f32,
-	value:       f32,
-	width:       f32,
-	bg:          clay.Color,
-	fillBg:      clay.Color,
-	handleColor: clay.Color,
-}
-
-SliderConfig_Default :: SliderConfig {
-	min         = 0,
-	max         = 100,
-	value       = 50,
-	width       = 200,
-	bg          = COLOR_SURFACE,
-	fillBg      = COLOR_PRIMARY,
-	handleColor = COLOR_TEXT,
-}
-
-ui_slider :: proc(id: string, value: f32, config: SliderConfig = SliderConfig_Default) -> (f32, bool) {
-	state, _ := get_or_create_state(id)
-	state.value = value
-
-	clay_id := clay.ID(id)
-	state.hovered = clay.PointerOver(clay_id)
-
-	if state.hovered && rl.IsMouseButtonDown(.LEFT) {
-		mouse_rel := ui_ctx.mouse_pos.x
-		normalized := (mouse_rel - 0) / config.width
-		state.value = config.min + normalized * (config.max - config.min)
-		state.value = clamp(state.value, config.min, config.max)
-	}
-
-	changed := state.hovered && rl.IsMouseButtonPressed(.LEFT)
-
-	slider_bg := config.fillBg
-	if state.value < config.max {
-		slider_bg = config.bg
-	}
-
-	clay._OpenElementWithId(clay_id)
-	clay.ConfigureOpenElement(
-		{
-			layout = {
-				sizing = {width = clay.SizingFixed(config.width), height = clay.SizingFixed(20)},
-			},
-			backgroundColor = slider_bg,
-		},
-	)
-	clay._CloseElement()
-
-	return state.value, changed
-}
-
-clamp :: proc(val, min, max: f32) -> f32 {
-	if val < min do return min
-	if val > max do return max
-	return val
 }
