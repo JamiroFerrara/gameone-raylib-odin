@@ -21,6 +21,7 @@ create_layout :: proc() -> clay.ClayArray(clay.RenderCommand) {
 		b.button("down", "b2", &button_down)
 		b.button("left", "b3", &button_left)
 		b.button("right", "b4", &button_right)
+		b.button("jump", "b5", &button_jump)
 	}
 
 	return clay.EndLayout()
