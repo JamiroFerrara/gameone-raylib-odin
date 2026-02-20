@@ -43,14 +43,16 @@ main :: proc() {
 	for !rl.WindowShouldClose() {
 		mem.arena_free_all(&frame_arena)
 
-		if game_over do draw_game_over("you ded")
+		draw_layout()
 
-		if !game_over {
-			handle_input()
-			draw_layout()
-			draw_entities(entities)
-			draw_debug_window(&entities)
-		}
+		// if game_over {
+		// 	draw_game_over("you ded")
+		// 	continue
+		// }
+		//
+		// handle_input()
+		// draw_entities(entities)
+		// draw_debug_window(&entities)
 
 		rl.EndDrawing()
 	}

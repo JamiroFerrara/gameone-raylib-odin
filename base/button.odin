@@ -21,7 +21,7 @@ button :: proc(text: string, id: string, pressed: ^bool) -> bool {
 	{
 		layout = {
 			sizing = {width = clay.SizingFit()},
-			padding = {16, 16, 8, 8},
+			padding = {8, 8, 8, 8},
 			childGap = 8,
 			childAlignment = {y = .Center},
 		},

@@ -4,6 +4,7 @@ import rl "vendor:raylib"
 
 EntityKind :: enum {
 	button,
+	layout,
 	player,
 	enemy,
 }
@@ -22,4 +23,3 @@ Entity :: struct {
 	vy:         f32,
 	on_ground:  bool,
 }
-

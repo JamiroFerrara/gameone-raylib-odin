@@ -178,4 +178,5 @@ draw_game_over :: proc(text: cstring) {
 	font_size: i32 = 80
 	text_width := rl.MeasureText(text, font_size)
 	rl.DrawText(text, 1280 / 2 - text_width / 2, 720 / 2 - font_size / 2, font_size, rl.RED)
+	rl.EndDrawing()
 }
