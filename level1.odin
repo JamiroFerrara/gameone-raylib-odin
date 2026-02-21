@@ -11,11 +11,13 @@ Circle :: struct {
 	x, y:           f32,
 	prev_x, prev_y: f32,
 	radius:         f32,
+	lifetime:       f32,
 }
 
 CIRCLE_GRAVITY :: f32(5)
 MAX_CIRCLES :: 150000
 GRID_SIZE :: f32(64)
+CIRCLE_LIFETIME :: f32(3.5)
 
 RADIUS :: 0.1
 SPAWN_COUNT :: 200
@@ -115,7 +117,7 @@ draw_level_one :: proc() {
 			px := mx + jx
 			py := my + jy
 
-			append(&circles, Circle{x = px, y = py, prev_x = px, prev_y = py, radius = RADIUS})
+			append(&circles, Circle{x = px, y = py, prev_x = px, prev_y = py, radius = RADIUS, lifetime = CIRCLE_LIFETIME})
 		}
 
 		spawn_cooldown = 0.025
@@ -126,8 +128,14 @@ draw_level_one :: proc() {
 
 update_circles :: proc(dt: f32) {
 	// Verlet integration with gravity
-	for i := 0; i < len(circles); i += 1 {
+	for i := len(circles) - 1; i >= 0; i -= 1 {
 		c := &circles[i]
+
+		c.lifetime -= dt
+		if c.lifetime <= 0 {
+			ordered_remove(&circles, i)
+			continue
+		}
 
 		vx := (c.x - c.prev_x) * VISCOSITY
 		vy := (c.y - c.prev_y) * VISCOSITY
@@ -207,7 +215,7 @@ update_circles :: proc(dt: f32) {
 	}
 }
 
-render_circles :: proc() {
+render_level1 :: proc() {
 	for c in circles {
 		rl.DrawCircleV({c.x + main_area_bounds.x, c.y + main_area_bounds.y}, c.radius, rl.RED)
 	}

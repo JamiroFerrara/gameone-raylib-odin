@@ -45,7 +45,13 @@ ui_set_context :: proc(ctx: ^UI_Context) {
 }
 
 ui_begin :: proc() {
+	rl.BeginDrawing()
+	rl.ClearBackground(rl.PINK)
+
+	// Setup pointer state
 	ui_ctx.mouse_pos = rl.GetMousePosition()
+	clay.SetPointerState({ui_ctx.mouse_pos[0], ui_ctx.mouse_pos[1]}, rl.IsMouseButtonDown(.LEFT))
+
 	ui_ctx.hovered_id = ""
 	ui_ctx.focused_id = ""
 
@@ -54,8 +60,6 @@ ui_begin :: proc() {
 		state.clicked = false
 	}
 }
-
-ui_end :: proc() { }
 
 get_or_create_state :: proc(id: string) -> (^UI_ElementState, bool) {
 	state, ok := &ui_ctx.element_states[id]
@@ -101,8 +105,10 @@ FlexConfig_Default :: FlexConfig {
 }
 
 flex :: proc(id: string, config: FlexConfig = FlexConfig_Default) {
-	align_x := (config.center || config.center_h) ? clay.LayoutAlignmentX.Center : clay.LayoutAlignmentX.Left
-	align_y := (config.center || config.center_w) ? clay.LayoutAlignmentY.Center : clay.LayoutAlignmentY.Top
+	align_x :=
+		(config.center || config.center_h) ? clay.LayoutAlignmentX.Center : clay.LayoutAlignmentX.Left
+	align_y :=
+		(config.center || config.center_w) ? clay.LayoutAlignmentY.Center : clay.LayoutAlignmentY.Top
 
 	do_fill_h := config.fill || config.fill_w
 	do_fill_v := config.fill || config.fill_h

@@ -18,7 +18,7 @@ Level :: enum u8 {
 
 current_level := Level.Level_1
 
-draw_layout :: proc() {
+draw_app :: proc() {
 	clay.BeginLayout()
 
 	b.flex("root", b.FlexConfig { horizontal = true, center = true, fill = true, padding = {0, 0, 10, 10}, gap = 0, bg = b.COLOR_BASE, },)
