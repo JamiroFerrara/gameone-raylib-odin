@@ -16,7 +16,7 @@ button :: proc(id: string, label: string, w: f32 = 0) -> bool {
 	return b.button(
 		id,
 		{
-			label = label,
+			text = label,
 			fontSize = DEFAULT_BUTTON_FONT_SIZE,
 			textColor = b.COLOR_TEXT,
 			bg = b.COLOR_SURFACE,
@@ -26,23 +26,6 @@ button :: proc(id: string, label: string, w: f32 = 0) -> bool {
 			cornerRadius = DEFAULT_BUTTON_RADIUS,
 			border = DEFAULT_BUTTON_BORDER,
 			w = w,
-		},
-	)
-}
-
-button_error :: proc(id: string, label: string) -> bool {
-	return b.button(
-		id,
-		{
-			label = label,
-			fontSize = DEFAULT_BUTTON_FONT_SIZE,
-			textColor = b.COLOR_TEXT,
-			bg = b.COLOR_ERROR,
-			hoverBg = b.COLOR_OVERLAY,
-			pressedBg = b.COLOR_PRIMARY,
-			padding = DEFAULT_BUTTON_PADDING,
-			cornerRadius = DEFAULT_BUTTON_RADIUS,
-			border = DEFAULT_BUTTON_BORDER,
 		},
 	)
 }

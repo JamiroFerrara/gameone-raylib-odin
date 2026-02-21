@@ -15,13 +15,20 @@ Window :: struct {
 }
 
 UI_ElementState :: struct {
-	id:      string,
-	hovered: bool,
-	pressed: bool,
-	clicked: bool,
-	value:   f32,
-	text:    string,
-	checked: bool,
+	id:                  string,
+	hovered:             bool,
+	pressed:             bool,
+	clicked:             bool,
+	value:               f32,
+	text:                string,
+	checked:             bool,
+	anim_bg_current:     clay.Color,
+	anim_bg_target:      clay.Color,
+	anim_bg_progress:    f32,
+	anim_scale_current:  f32,
+	anim_scale_target:   f32,
+	anim_scale_progress: f32,
+	anim_duration:       f32,
 }
 
 UI_Context :: struct {
@@ -33,11 +40,11 @@ UI_Context :: struct {
 	flex_stack:     [dynamic]string,
 }
 
-window : Window
+window: Window
 ui_ctx: ^UI_Context
 
 // Window initialization
-error_handler :: proc "c" (errorData: clay.ErrorData) { }
+error_handler :: proc "c" (errorData: clay.ErrorData) {}
 init_window :: proc(config: Window) {
 	rl.InitWindow(config.width, config.height, config.name)
 	init_clay(config.font, error_handler)
@@ -190,17 +197,17 @@ TextConfig :: struct {
 	wrapWidth: f32,
 }
 
-TextConfig_Default :: TextConfig {
+TextConfig_Default :: UI_ElementConfig {
 	text      = "",
 	fontSize  = 20,
-	color     = COLOR_TEXT,
+	textColor     = COLOR_TEXT,
 	fill      = false,
 	wrapWidth = 0,
 }
 
-text :: proc(id: string, text_content: string, config: TextConfig = TextConfig_Default) {
+text :: proc(id: string, text_content: string, config: UI_ElementConfig = TextConfig_Default) {
 	clay_id := clay.ID(id)
-	text_cfg := clay.TextConfig({textColor = config.color, fontSize = config.fontSize})
+	text_cfg := clay.TextConfig({textColor = config.textColor, fontSize = config.fontSize})
 	if config.fill {
 		text_cfg.wrapMode = .Words
 	}
@@ -210,8 +217,8 @@ text :: proc(id: string, text_content: string, config: TextConfig = TextConfig_D
 	clay._CloseElement()
 }
 
-ButtonConfig :: struct {
-	label:        string,
+UI_ElementConfig :: struct {
+	text:         string,
 	fontSize:     u16,
 	textColor:    clay.Color,
 	bg:           clay.Color,
@@ -221,10 +228,12 @@ ButtonConfig :: struct {
 	cornerRadius: clay.CornerRadius,
 	border:       clay.BorderElementConfig,
 	w:            f32,
+	fill:         bool,
+	wrapWidth:    f32,
 }
 
-ButtonConfig_Default :: ButtonConfig {
-	label = "",
+ButtonConfig_Default :: UI_ElementConfig {
+	text = "",
 	fontSize = 20,
 	textColor = COLOR_TEXT,
 	bg = COLOR_SURFACE,
@@ -234,30 +243,25 @@ ButtonConfig_Default :: ButtonConfig {
 	cornerRadius = {6, 6, 6, 6},
 	border = {width = {left = 2, right = 2, top = 2, bottom = 2}, color = COLOR_BLACK},
 	w = 0,
+	fill = false,
+	wrapWidth = 0,
 }
 
-button :: proc(id: string, config: ButtonConfig = ButtonConfig_Default) -> bool {
+button :: proc(id: string, config: UI_ElementConfig = ButtonConfig_Default) -> bool {
 	state, _ := get_or_create_state(id)
 
 	clay_id := clay.ID(id)
 	state.hovered = clay.PointerOver(clay_id)
-
-	btn_bg := config.bg
-	if state.hovered {
-		if rl.IsMouseButtonDown(.LEFT) {
-			btn_bg = config.pressedBg
-			state.pressed = true
-		} else {
-			btn_bg = config.hoverBg
-		}
-	}
-
-	state.clicked = state.hovered && rl.IsMouseButtonPressed(.LEFT)
-
+	is_pressed := rl.IsMouseButtonDown(.LEFT)
 	btn_width := config.w > 0 ? clay.SizingFixed(config.w) : clay.SizingFit({})
 	if (config.w == 99) {
 		btn_width = clay.SizingGrow()
 	}
+
+	btn_bg := UIElement_AnimateBackground(state, config)
+
+	state.pressed = is_pressed && state.hovered
+	state.clicked = state.hovered && rl.IsMouseButtonPressed(.LEFT)
 
 	clay._OpenElementWithId(clay_id)
 	clay.ConfigureOpenElement(
@@ -274,8 +278,64 @@ button :: proc(id: string, config: ButtonConfig = ButtonConfig_Default) -> bool 
 		},
 	)
 	text_id := strings.concatenate([]string{id, "_text"})
-	text(text_id, config.label, TextConfig{fontSize = config.fontSize, color = config.textColor})
+	text(text_id, config.text, UI_ElementConfig{fontSize = config.fontSize, textColor = config.textColor})
 	clay._CloseElement()
 
 	return state.clicked
+}
+
+// Animates background colors of any UI Element
+UIElement_AnimateBackground :: proc(
+	state: ^UI_ElementState,
+	config: UI_ElementConfig,
+	easing: proc(t: f32) -> f32 = ease_out_cubic
+) -> clay.Color {
+	is_pressed := rl.IsMouseButtonDown(.LEFT)
+	if state.anim_duration == 0 {
+		state.anim_duration = 0.25
+		state.anim_bg_current = config.bg
+		state.anim_bg_target = config.bg
+		state.anim_bg_progress = 1
+		state.anim_scale_current = 1.0
+		state.anim_scale_target = 1.0
+		state.anim_scale_progress = 1
+	}
+
+	target_bg := config.bg
+	target_scale := f32(1.0)
+
+	if state.hovered {
+		if is_pressed {
+			target_bg = config.pressedBg
+			target_scale = 0.95
+		} else {
+			target_bg = config.hoverBg
+			target_scale = 1.02
+		}
+	}
+
+	if state.anim_bg_target != target_bg {
+		state.anim_bg_target = target_bg
+		state.anim_bg_progress = 0
+	}
+	if state.anim_scale_target != target_scale {
+		state.anim_scale_target = target_scale
+		state.anim_scale_progress = 0
+	}
+
+	dt := f32(1.0 / 60.0)
+	if state.anim_bg_progress < 1 {
+		state.anim_bg_progress += dt / state.anim_duration
+		if state.anim_bg_progress > 1 do state.anim_bg_progress = 1
+		t := easing(state.anim_bg_progress)
+		state.anim_bg_current = lerp_color(state.anim_bg_current, state.anim_bg_target, t)
+	}
+	if state.anim_scale_progress < 1 {
+		state.anim_scale_progress += dt / (state.anim_duration * f32(0.5))
+		if state.anim_scale_progress > 1 do state.anim_scale_progress = 1
+		t := easing(state.anim_scale_progress)
+		state.anim_scale_current = lerp(state.anim_scale_current, state.anim_scale_target, t)
+	}
+
+	return state.anim_bg_current
 }
