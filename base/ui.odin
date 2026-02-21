@@ -41,8 +41,6 @@ error_handler :: proc "c" (errorData: clay.ErrorData) { }
 init_window :: proc(config: Window) {
 	rl.InitWindow(config.width, config.height, config.name)
 	init_clay(config.font, error_handler)
-	ctx := ui_create_context()
-	ui_set_context(&ctx)
 }
 
 ui_create_context :: proc(allocator := context.allocator) -> UI_Context {

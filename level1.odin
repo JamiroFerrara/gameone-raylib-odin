@@ -12,6 +12,7 @@ Circle :: struct {
 	prev_x, prev_y: f32,
 	radius:         f32,
 	lifetime:       f32,
+	color:          rl.Color,
 }
 
 CIRCLE_GRAVITY :: f32(5)
@@ -33,8 +34,16 @@ spawn_cooldown: f32
 grid: [][dynamic]int
 circles: [dynamic]Circle
 
-main_area_bounds: struct {
-	x, y, w, h: f32,
+spawn_color_index: int
+spawn_colors := []rl.Color{
+	rl.RED,
+	rl.GREEN,
+	rl.BLUE,
+	rl.YELLOW,
+	rl.MAGENTA,
+	rl.ORANGE,
+	rl.PURPLE,
+	rl.LIME,
 }
 
 init_grid :: proc() {
@@ -78,16 +87,7 @@ draw_level_one :: proc() {
 	context.allocator = level_alloc // replace with level arena allocator
 	defer context.allocator = prev
 
-	defer b.text("hint", "Hold mouse to pour fluid")
-
-	clay_id := clay.ID("main")
-	elem := clay.GetElementData(clay_id)
-	main_area_bounds = {
-		elem.boundingBox.x,
-		elem.boundingBox.y,
-		elem.boundingBox.width,
-		elem.boundingBox.height,
-	}
+	if (len(circles) == 0) do defer b.text("hint", "Hold mouse to pour fluid")
 
 	init_grid()
 
@@ -96,16 +96,16 @@ draw_level_one :: proc() {
 	}
 
 	mp := rl.GetMousePosition()
-	in_bounds :=
-		mp.x >= main_area_bounds.x &&
-		mp.x <= main_area_bounds.x + main_area_bounds.w &&
-		mp.y >= main_area_bounds.y &&
-		mp.y <= main_area_bounds.y + main_area_bounds.h
-
 	if in_bounds &&
 	   rl.IsMouseButtonDown(.LEFT) &&
 	   spawn_cooldown <= 0 &&
 	   len(circles) + SPAWN_COUNT <= MAX_CIRCLES {
+
+		if rl.IsMouseButtonPressed(.LEFT) {
+			spawn_color_index = (spawn_color_index + 1) % len(spawn_colors)
+		}
+
+		current_color := spawn_colors[spawn_color_index]
 
 		mx := mp.x - main_area_bounds.x
 		my := mp.y - main_area_bounds.y
@@ -117,7 +117,7 @@ draw_level_one :: proc() {
 			px := mx + jx
 			py := my + jy
 
-			append(&circles, Circle{x = px, y = py, prev_x = px, prev_y = py, radius = RADIUS, lifetime = CIRCLE_LIFETIME})
+			append(&circles, Circle{x = px, y = py, prev_x = px, prev_y = py, radius = RADIUS, lifetime = CIRCLE_LIFETIME, color = current_color})
 		}
 
 		spawn_cooldown = 0.025
@@ -217,6 +217,6 @@ update_circles :: proc(dt: f32) {
 
 render_level1 :: proc() {
 	for c in circles {
-		rl.DrawCircleV({c.x + main_area_bounds.x, c.y + main_area_bounds.y}, c.radius, rl.RED)
+		rl.DrawCircleV({c.x + main_area_bounds.x, c.y + main_area_bounds.y}, c.radius, c.color)
 	}
 }

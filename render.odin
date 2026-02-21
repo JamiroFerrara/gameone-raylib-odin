@@ -18,20 +18,42 @@ Level :: enum u8 {
 
 current_level := Level.Level_1
 
+in_bounds: bool
+main_area_bounds: struct { x, y, w, h: f32, }
+set_main_area_bounds :: proc() {
+	elem := clay.GetElementData(clay.ID("main"))
+	main_area_bounds = {
+		elem.boundingBox.x,
+		elem.boundingBox.y,
+		elem.boundingBox.width,
+		elem.boundingBox.height,
+	}
+
+	mp := rl.GetMousePosition()
+	in_bounds =
+		mp.x >= main_area_bounds.x &&
+		mp.x <= main_area_bounds.x + main_area_bounds.w &&
+		mp.y >= main_area_bounds.y &&
+		mp.y <= main_area_bounds.y + main_area_bounds.h
+}
+
 render :: proc() {
 	defer	render_level1()
+
+	set_main_area_bounds()
 
 	clay.BeginLayout()
 
 	b.flex("root", b.FlexConfig { horizontal = true, center = true, fill = true, padding = {0, 0, 10, 10}, gap = 0, bg = b.COLOR_BASE, },)
 
 	b.flex("sidebar", b.FlexConfig { horizontal = false, center_h = true, w = 300, padding = {10, 10, 0, 0}, gap = 10, fill = true, bg = b.COLOR_BASE, },)
-	for level in Level {
-		level_name := fmt.tprintf("Level %i", int(level) + 1)
-		if button(level_name, level_name, 99) {
-			current_level = level
-		}
-	}
+	if button("l1", "Spawn particles!", 99) do current_level = Level.Level_1
+	if button("l2", "?", 99) do current_level = Level.Level_2
+	if button("l3", "?", 99) do current_level = Level.Level_3
+	if button("l4", "?", 99) do current_level = Level.Level_4
+	if button("l5", "?", 99) do current_level = Level.Level_5
+	if button("l6", "?", 99) do current_level = Level.Level_6
+	if button("l7", "?", 99) do current_level = Level.Level_7
 	b.end_flex()
 
 	b.flex("main", b.FlexConfig{horizontal = false, center = true, fill = true, gap = 5, bg = b.COLOR_OVERLAY},)
