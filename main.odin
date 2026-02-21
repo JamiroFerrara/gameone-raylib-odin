@@ -20,8 +20,6 @@ lives: int = 3
 game_over: bool = false
 game_over_text: cstring = "GAME OVER"
 
-enemy_count := 0
-
 PLAYER_START :: rl.Vector2{500, 100}
 ENEMY_START :: rl.Vector2{200, 200}
 GRAVITY :: f32(2000)
@@ -32,20 +30,17 @@ main :: proc() {
 	rl.InitWindow(1280, 720, "My Odin + Raylib game")
 	b.init_clay("assets/arial.ttf", error_handler)
 
-	b.init_arena("entities")
-	entities := make(map[string]^Entity)
-	spawn_player(&entities)
-	spawn_enemy(&entities)
+	entity_arena, alloc := b.init_arena()
+	entities := make(map[string]^Entity, alloc)
+	spawn_player(&entities, alloc)
+	// spawn_enemy(&entities, alloc)
 
 	ui_ctx := b.ui_create_context()
 	defer b.ui_destroy_context(&ui_ctx)
 	b.ui_set_context(&ui_ctx)
 
-	frame_arena, _ := b.init_arena("frame")
-	rl.SetTargetFPS(144)
+	// frame_arena, alloc := b.init_arena()
 	for !rl.WindowShouldClose() {
-		mem.arena_free_all(&frame_arena)
-
 		rl.BeginDrawing()
 		rl.ClearBackground(rl.BLACK)
 

@@ -1,11 +1,12 @@
 package base
 
-import "core:mem"
+import vmem "core:mem/virtual"
+import mem "core:mem"
 
-init_arena :: proc(name: string, size: int = 1024 * 1024) -> (mem.Arena, mem.Allocator) {
-	arena: mem.Arena
-	mem.arena_init(&arena, make([]u8, size))
-	context.allocator = mem.arena_allocator(&arena)
-	return arena, context.allocator
+init_arena :: proc() -> (vmem.Arena, mem.Allocator) {
+	arena: vmem.Arena
+	arena_err := vmem.arena_init_growing(&arena)
+	ensure(arena_err == nil)
+	arena_alloc := vmem.arena_allocator(&arena)
+	return arena, arena_alloc
 }
-

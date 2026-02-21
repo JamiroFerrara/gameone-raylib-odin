@@ -21,30 +21,9 @@ current_level := Level.Level_1
 draw_layout :: proc(callback: proc()) {
 	clay.BeginLayout()
 
-	b.flex(
-		"root",
-		b.FlexConfig {
-			horizontal = true,
-			center = true,
-			fill = true,
-			padding = {0, 0, 10, 10},
-			gap = 0,
-			bg = b.COLOR_BASE,
-		},
-	)
+	b.flex("root", b.FlexConfig { horizontal = true, center = true, fill = true, padding = {0, 0, 10, 10}, gap = 0, bg = b.COLOR_BASE, },)
 
-	b.flex(
-		"sidebar",
-		b.FlexConfig {
-			horizontal = false,
-			center_h = true,
-			w = 300,
-			padding = {10, 10, 0, 0},
-			gap = 10,
-			fill = true,
-			bg = b.COLOR_BASE,
-		},
-	)
+	b.flex("sidebar", b.FlexConfig { horizontal = false, center_h = true, w = 300, padding = {10, 10, 0, 0}, gap = 10, fill = true, bg = b.COLOR_BASE, },)
 	for level in Level {
 		level_name := fmt.tprintf("Level %i", int(level) + 1)
 		if button(level_name, level_name, 99) {
@@ -56,10 +35,7 @@ draw_layout :: proc(callback: proc()) {
 	}
 	b.end_flex()
 
-	b.flex(
-		"main",
-		b.FlexConfig{horizontal = false, center = true, fill = true, gap = 5, bg = b.COLOR_OVERLAY},
-	)
+	b.flex("main", b.FlexConfig{horizontal = false, center = true, fill = true, gap = 5, bg = b.COLOR_OVERLAY},)
 	switch current_level {
 	case .Level_1: draw_level_one()
 	case .Level_2:

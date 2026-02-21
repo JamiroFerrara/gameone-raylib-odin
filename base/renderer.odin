@@ -21,6 +21,7 @@ init_clay :: proc(font: cstring, error_handler: proc "c" (clay.ErrorData)) {
     append(&raylib_fonts, Raylib_Font{fontId = 0, font = font})
     clay.SetMeasureTextFunction(measure_text_unicode, nil)
     rl.SetTextureFilter(font.texture, rl.TextureFilter.TRILINEAR)
+    rl.SetTargetFPS(144)
 }
 
 clay_color_to_rl_color :: proc(color: clay.Color) -> rl.Color {
