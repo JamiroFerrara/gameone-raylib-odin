@@ -18,7 +18,7 @@ Level :: enum u8 {
 
 current_level := Level.Level_1
 
-draw_layout :: proc(callback: proc()) {
+draw_layout :: proc() {
 	clay.BeginLayout()
 
 	b.flex("root", b.FlexConfig { horizontal = true, center = true, fill = true, padding = {0, 0, 10, 10}, gap = 0, bg = b.COLOR_BASE, },)
@@ -28,34 +28,36 @@ draw_layout :: proc(callback: proc()) {
 		level_name := fmt.tprintf("Level %i", int(level) + 1)
 		if button(level_name, level_name, 99) {
 			current_level = level
-			if level == .Level_1 {
-				clear(&circles)
-			}
 		}
 	}
 	b.end_flex()
 
 	b.flex("main", b.FlexConfig{horizontal = false, center = true, fill = true, gap = 5, bg = b.COLOR_OVERLAY},)
+
 	switch current_level {
-	case .Level_1: draw_level_one()
-	case .Level_2:
-		b.text("level_content", "Level 2 Content")
-	case .Level_3:
-		b.text("level_content", "Level 3 Content")
-	case .Level_4:
-		b.text("level_content", "Level 4 Content")
-	case .Level_5:
-		b.text("level_content", "Level 5 Content")
-	case .Level_6:
-		b.text("level_content", "Level 6 Content")
-	case .Level_7:
-		b.text("level_content", "Level 7 Content")
+		case .Level_1: draw_level_one()
+		case .Level_2:
+			b.text("level_content", "Level 2 Content")
+		case .Level_3:
+			b.text("level_content", "Level 3 Content")
+		case .Level_4:
+			b.text("level_content", "Level 4 Content")
+		case .Level_5:
+			b.text("level_content", "Level 5 Content")
+		case .Level_6:
+			b.text("level_content", "Level 6 Content")
+		case .Level_7:
+			b.text("level_content", "Level 7 Content")
+		}
+	b.end_flex()
+
+	b.end_flex()
+
+	// Free arena on level change
+	if (current_level != Level.Level_1) {
+		b.arena_clear(level_arena)
+		circles = make([dynamic]Circle, 0, 1024, level_alloc)
 	}
-	b.end_flex()
-
-	b.end_flex()
-
-	callback()
 
 	render_commands := clay.EndLayout()
 	b.clay_raylib_render(&render_commands)

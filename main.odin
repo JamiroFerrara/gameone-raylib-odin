@@ -4,6 +4,7 @@ import b "base"
 import fmt "core:fmt"
 import la "core:math/linalg"
 import mem "core:mem"
+import vmem "core:mem/virtual"
 import clay "lib/clay-odin"
 import rl "vendor:raylib"
 
@@ -26,32 +27,62 @@ GRAVITY :: f32(2000)
 JUMP_VELOCITY :: f32(-1300)
 GROUND_Y :: f32(550)
 
+level_arena: ^vmem.Arena
+level_alloc: mem.Allocator
+frame_arena: ^vmem.Arena
+frame_alloc: mem.Allocator
+entity_arena: ^vmem.Arena
+entity_alloc: mem.Allocator
+
 main :: proc() {
+	when ODIN_DEBUG {
+		track: mem.Tracking_Allocator
+		mem.tracking_allocator_init(&track, context.allocator)
+		context.allocator = mem.tracking_allocator(&track)
+
+		defer {
+			if len(track.allocation_map) > 0 {
+				fmt.eprintf("=== %v allocations not freed: ===\n", len(track.allocation_map))
+				for _, entry in track.allocation_map {
+					fmt.eprintf("- %v bytes @ %v\n", entry.size, entry.location)
+				}
+			}
+			mem.tracking_allocator_destroy(&track)
+		}
+	}
+
 	rl.InitWindow(1280, 720, "My Odin + Raylib game")
 	b.init_clay("assets/arial.ttf", error_handler)
 
-	entity_arena, alloc := b.init_arena()
-	entities := make(map[string]^Entity, alloc)
-	spawn_player(&entities, alloc)
-	// spawn_enemy(&entities, alloc)
+	entity_arena, entity_alloc = b.arena_init()
+	entities := make(map[string]^Entity, entity_alloc)
+	spawn_player(&entities, entity_alloc)
+	spawn_enemy(&entities, entity_alloc)
 
 	ui_ctx := b.ui_create_context()
 	defer b.ui_destroy_context(&ui_ctx)
 	b.ui_set_context(&ui_ctx)
 
-	// frame_arena, alloc := b.init_arena()
+	level_arena, level_alloc = b.arena_init()
+	frame_arena, frame_alloc = b.arena_init()
+	context.allocator = frame_alloc
+
 	for !rl.WindowShouldClose() {
+		b.arena_clear(frame_arena)
+
 		rl.BeginDrawing()
-		rl.ClearBackground(rl.BLACK)
+		rl.ClearBackground(rl.PINK)
 
 		handle_input()
 		b.ui_begin()
 
-		draw_layout(proc() { })
+		draw_layout()
 
 		b.ui_end()
 
+		// Render pass
 		render_circles()
+
 		rl.EndDrawing()
 	}
 

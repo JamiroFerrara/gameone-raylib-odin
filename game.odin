@@ -13,7 +13,7 @@ spawn_player :: proc(
 	entity^ = {
 		id         = "player",
 		kind       = EntityKind.player,
-		// sprite     = rl.LoadTexture("assets/player.png"),
+		sprite     = rl.LoadTexture("assets/player.png"),
 		is_hovered = false,
 		is_pressed = false,
 		scale      = 1,
@@ -36,7 +36,7 @@ spawn_enemy :: proc(
 	entity^ = {
 		id         = "enemy",
 		kind       = EntityKind.enemy,
-		// sprite     = rl.LoadTexture("assets/devil.png"), // TODO:
+		sprite     = rl.LoadTexture("assets/devil.png"),
 		scale      = 3,
 		selectable = true,
 		gravity    = true,

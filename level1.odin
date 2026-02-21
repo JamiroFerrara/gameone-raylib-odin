@@ -1,10 +1,11 @@
 package main
 
 import b "base"
-import clay "lib/clay-odin"
 import "core:math"
 import "core:math/rand"
+import clay "lib/clay-odin"
 import rl "vendor:raylib"
+import "core:fmt"
 
 Circle :: struct {
 	x, y:           f32,
@@ -12,34 +13,38 @@ Circle :: struct {
 	radius:         f32,
 }
 
-circles: [dynamic]Circle
-
 CIRCLE_GRAVITY :: f32(5)
-MAX_CIRCLES    :: 150000
-GRID_SIZE      :: f32(64)
+MAX_CIRCLES :: 150000
+GRID_SIZE :: f32(64)
 
-SPAWN_COUNT  :: 16
+RADIUS :: 0.1
+SPAWN_COUNT :: 200
 SPAWN_JITTER :: f32(6)
-VISCOSITY    :: f32(0.992)
+VISCOSITY :: f32(0.992)
 SOLVER_ITERS :: 1
 VERTICAL_SOFTNESS :: f32(0.6)
-MERGE_THRESHOLD  :: f32(1.0)
+MERGE_THRESHOLD :: f32(1.0)
 
-grid: [][dynamic]int
+// Theese globals are not ok
 grid_cols, grid_rows: int
 spawn_cooldown: f32
+grid: [][dynamic]int
+circles: [dynamic]Circle
 
-main_area_bounds: struct { x, y, w, h: f32 }
+main_area_bounds: struct {
+	x, y, w, h: f32,
+}
 
 init_grid :: proc() {
 	if main_area_bounds.w <= 0 || main_area_bounds.h <= 0 do return
 
 	grid_cols = int(main_area_bounds.w / GRID_SIZE) + 1
 	grid_rows = int(main_area_bounds.h / GRID_SIZE) + 1
-	grid = make([][dynamic]int, grid_cols * grid_rows)
+
+	grid = make([][dynamic]int, grid_cols * grid_rows, frame_alloc)
 
 	for i := 0; i < len(grid); i += 1 {
-		grid[i] = make([dynamic]int, 0, 12)
+		grid[i] = make([dynamic]int, 0, 12, frame_alloc)
 	}
 }
 
@@ -67,6 +72,10 @@ add_to_grid :: proc(circle_idx: int) {
 }
 
 draw_level_one :: proc() {
+	prev := context.allocator // save previous alloc
+	context.allocator = level_alloc // replace with level arena allocator
+	defer context.allocator = prev
+
 	defer b.text("hint", "Hold mouse to pour fluid")
 
 	clay_id := clay.ID("main")
@@ -78,9 +87,7 @@ draw_level_one :: proc() {
 		elem.boundingBox.height,
 	}
 
-	if grid_cols == 0 {
-		init_grid()
-	}
+	init_grid()
 
 	if spawn_cooldown > 0 {
 		spawn_cooldown -= 1.0 / 60.0
@@ -94,9 +101,9 @@ draw_level_one :: proc() {
 		mp.y <= main_area_bounds.y + main_area_bounds.h
 
 	if in_bounds &&
-		rl.IsMouseButtonDown(.LEFT) &&
-		spawn_cooldown <= 0 &&
-		len(circles) + SPAWN_COUNT <= MAX_CIRCLES {
+	   rl.IsMouseButtonDown(.LEFT) &&
+	   spawn_cooldown <= 0 &&
+	   len(circles) + SPAWN_COUNT <= MAX_CIRCLES {
 
 		mx := mp.x - main_area_bounds.x
 		my := mp.y - main_area_bounds.y
@@ -108,13 +115,7 @@ draw_level_one :: proc() {
 			px := mx + jx
 			py := my + jy
 
-			append(&circles, Circle{
-				x      = px,
-				y      = py,
-				prev_x = px,
-				prev_y = py,
-				radius = 0.4,
-			})
+			append(&circles, Circle{x = px, y = py, prev_x = px, prev_y = py, radius = RADIUS})
 		}
 
 		spawn_cooldown = 0.025
@@ -172,10 +173,10 @@ update_circles :: proc(dt: f32) {
 
 					dx := c2.x - c1.x
 					dy := c2.y - c1.y
-					dist_sq := dx*dx + dy*dy
+					dist_sq := dx * dx + dy * dy
 					min_dist := c1.radius + c2.radius
 
-					if dist_sq >= min_dist*min_dist || dist_sq < 0.0001 do continue
+					if dist_sq >= min_dist * min_dist || dist_sq < 0.0001 do continue
 
 					dist := math.sqrt(dist_sq)
 					inv := 1.0 / dist
@@ -208,10 +209,6 @@ update_circles :: proc(dt: f32) {
 
 render_circles :: proc() {
 	for c in circles {
-		rl.DrawCircleV(
-			{ c.x + main_area_bounds.x, c.y + main_area_bounds.y },
-			c.radius,
-			rl.RED,
-		)
+		rl.DrawCircleV({c.x + main_area_bounds.x, c.y + main_area_bounds.y}, c.radius, rl.RED)
 	}
 }
