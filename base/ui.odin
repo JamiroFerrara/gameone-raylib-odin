@@ -5,6 +5,15 @@ import "core:math"
 import "core:strings"
 import rl "vendor:raylib"
 
+Window :: struct {
+	name:          cstring,
+	width:         i32,
+	height:        i32,
+	fps:           i32,
+	font:          cstring,
+	control_flags: rl.ConfigFlags,
+}
+
 UI_ElementState :: struct {
 	id:      string,
 	hovered: bool,
@@ -24,7 +33,17 @@ UI_Context :: struct {
 	flex_stack:     [dynamic]string,
 }
 
+window : Window
 ui_ctx: ^UI_Context
+
+// Window initialization
+error_handler :: proc "c" (errorData: clay.ErrorData) { }
+init_window :: proc(config: Window) {
+	rl.InitWindow(config.width, config.height, config.name)
+	init_clay(config.font, error_handler)
+	ctx := ui_create_context()
+	ui_set_context(&ctx)
+}
 
 ui_create_context :: proc(allocator := context.allocator) -> UI_Context {
 	return UI_Context {
@@ -44,9 +63,16 @@ ui_set_context :: proc(ctx: ^UI_Context) {
 	ui_ctx = ctx
 }
 
-ui_begin :: proc() {
+ui_begin :: proc(callback: proc()) {
+	// Initialize raylib
 	rl.BeginDrawing()
 	rl.ClearBackground(rl.PINK)
+
+	// Handle resizing
+	if rl.IsWindowResized() {
+		window.width = rl.GetScreenWidth()
+		window.height = rl.GetScreenHeight()
+	}
 
 	// Setup pointer state
 	ui_ctx.mouse_pos = rl.GetMousePosition()
@@ -59,6 +85,10 @@ ui_begin :: proc() {
 		state.hovered = false
 		state.clicked = false
 	}
+
+	callback()
+
+	rl.EndDrawing()
 }
 
 get_or_create_state :: proc(id: string) -> (^UI_ElementState, bool) {

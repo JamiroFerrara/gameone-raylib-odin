@@ -5,6 +5,18 @@ import la "core:math/linalg"
 import "core:mem"
 import rl "vendor:raylib"
 
+// Game state
+lives: int = 3
+game_over: bool = false
+game_over_text: cstring = "GAME OVER"
+
+// Game constants
+PLAYER_START :: rl.Vector2{500, 100}
+ENEMY_START :: rl.Vector2{200, 200}
+GRAVITY :: f32(2000)
+JUMP_VELOCITY :: f32(-1300)
+GROUND_Y :: f32(550)
+
 spawn_player :: proc(
 	entities: ^map[string]^Entity,
 	allocator: mem.Allocator = context.allocator,
@@ -122,6 +134,12 @@ handle_enemy_collisions :: proc(entities: map[string]^Entity) {
 			}
 		}
 	}
+}
+
+draw_rectangle :: proc(entity: ^Entity, color: rl.Color) {
+	w := f32(entity.sprite.width) * entity.scale
+	h := f32(entity.sprite.height) * entity.scale
+	rl.DrawRectangleLines(i32(entity.x), i32(entity.y), i32(w), i32(h), color)
 }
 
 // Mabye pull this in separate file
